@@ -1,5 +1,11 @@
 # @monocloud/management-core
 
+## 0.5.0
+
+### Minor Changes
+
+- f31c756: Add `MonoCloudServiceUnavailableException` for 503 responses. It keeps the problem details and exposes `errorCode`. A 503 was previously reported as a plain `MonoCloudException` without either.
+
 ## 0.4.1
 
 ### Patch Changes
