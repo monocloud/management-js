@@ -13,6 +13,7 @@ import { MonoCloudServerException } from './monocloud-server-exception';
 import { MonoCloudUnauthorizedException } from './monocloud-unauthorized-exception';
 import { MonoCloudPaymentRequiredException } from './monocloud-payment-required-exception';
 import { MonoCloudForbiddenException } from './monocloud-forbidden-exception';
+import { MonoCloudServiceUnavailableException } from './monocloud-service-unavailable-exception';
 
 /**
  * The MonoCloud Exception Handler
@@ -52,6 +53,8 @@ export class MonoCloudExceptionHandler {
         throw new MonoCloudResourceExhaustedException(problemDetails);
       case 500:
         throw new MonoCloudServerException(problemDetails);
+      case 503:
+        throw new MonoCloudServiceUnavailableException(problemDetails);
       default:
         throw new MonoCloudException(
           problemDetails.title ?? 'An Unknown Error Occured'
@@ -90,6 +93,10 @@ export class MonoCloudExceptionHandler {
         );
       case 500:
         throw new MonoCloudServerException(message ?? 'Server Error');
+      case 503:
+        throw new MonoCloudServiceUnavailableException(
+          message ?? 'Service Unavailable'
+        );
       default:
         throw new MonoCloudException(message ?? 'An Unknown Error Occured');
     }

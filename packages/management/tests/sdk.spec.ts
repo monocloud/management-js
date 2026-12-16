@@ -4,6 +4,7 @@ import {
   MonoCloudIdentityValidationException,
   MonoCloudKeyValidationException,
   MonoCloudServerException,
+  MonoCloudServiceUnavailableException,
   MonoCloudBadRequestException,
   MonoCloudManagementClient,
 } from '../src';
@@ -293,6 +294,46 @@ describe('MonoCloud Identity SDK Tests', () => {
       expect(err.response!.traceId).toBe(
         '00-b2ceddefca0cf958ed678f144872e3c7-d0b2da5c8fe32598-01'
       );
+    }
+  });
+
+  test('Service unavailable error should keep its error code', async () => {
+    nockInst.post('/api/users').reply(
+      503,
+      {
+        type: 'https://httpstatuses.io/503',
+        title: 'Service Unavailable',
+        status: 503,
+        detail: 'Service Unavailable Detail',
+        error_code: 'sign_in_unavailable',
+      },
+      { 'Content-Type': 'application/problem+json' }
+    );
+
+    try {
+      await client.users.createUser({});
+      throw new Error('Invalid');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(MonoCloudServiceUnavailableException);
+      const err = error as MonoCloudServiceUnavailableException;
+      expect(err.message).toContain('Service Unavailable');
+      expect(err.errorCode).toBe('sign_in_unavailable');
+      expect(err.response!.status).toBe(503);
+      expect(err.response!.detail).toBe('Service Unavailable Detail');
+    }
+  });
+
+  test('Service unavailable without problem details should handle correctly', async () => {
+    nockInst.post('/api/users').reply(503, 'Down for maintenance');
+
+    try {
+      await client.users.createUser({});
+      throw new Error('Invalid');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(MonoCloudServiceUnavailableException);
+      const err = error as MonoCloudServiceUnavailableException;
+      expect(err.message).toBe('Down for maintenance');
+      expect(err.errorCode).toBeUndefined();
     }
   });
 

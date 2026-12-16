@@ -12,6 +12,7 @@ export { MonoCloudResourceExhaustedException } from './exceptions/monocloud-reso
 export { MonoCloudServerException } from './exceptions/monocloud-server-exception';
 export { MonoCloudUnauthorizedException } from './exceptions/monocloud-unauthorized-exception';
 export { MonoCloudPaymentRequiredException } from './exceptions/monocloud-payment-required-exception';
+export { MonoCloudServiceUnavailableException } from './exceptions/monocloud-service-unavailable-exception';
 
 export { IdentityValidationProblemDetails } from './models/identity-validation-problem-details';
 export { KeyValidationProblemDetails } from './models/key-validation-problem-details';
