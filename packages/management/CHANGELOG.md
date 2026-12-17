@@ -1,5 +1,18 @@
 # @monocloud/management
 
+## 0.6.0
+
+### Minor Changes
+
+- 3bae648: Expose `errorCode` on `MonoCloudUnauthorizedException`, which now extends `MonoCloudCodedException`. The error code of a 401 was previously only readable from `response.error_code`.
+
+### Patch Changes
+
+- 3bae648: Throw the exception matching the status when an error response has neither a body nor a status text, as over HTTP/2. It was previously reported as a plain `MonoCloudException` with the message "Something went wrong."
+- Updated dependencies [3bae648]
+- Updated dependencies [3bae648]
+  - @monocloud/management-core@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
