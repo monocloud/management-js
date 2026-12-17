@@ -263,7 +263,7 @@ export abstract class MonoCloudClientBase {
     const respStrng = await response.text();
     MonoCloudExceptionHandler.ThrowErr(
       response.status,
-      respStrng && respStrng !== '' ? respStrng : response.statusText
+      respStrng || response.statusText || undefined
     );
   }
 

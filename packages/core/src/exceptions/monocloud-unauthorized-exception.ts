@@ -1,12 +1,12 @@
 import { ProblemDetails } from '../models/problem-details';
-import { MonoCloudRequestException } from './monocloud-request-exception';
+import { MonoCloudCodedException } from './monocloud-coded-exception';
 
 /**
  * The MonoCloud Unauthorized Exception
  * @export
  * @class MonoCloudUnauthorizedException
  */
-export class MonoCloudUnauthorizedException extends MonoCloudRequestException {
+export class MonoCloudUnauthorizedException extends MonoCloudCodedException {
   /**
    * Initializes the MonoCloudUnauthorizedException Class
    * @param response - The problem details returned from the server.

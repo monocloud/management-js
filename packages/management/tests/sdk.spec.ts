@@ -5,6 +5,7 @@ import {
   MonoCloudKeyValidationException,
   MonoCloudServerException,
   MonoCloudServiceUnavailableException,
+  MonoCloudUnauthorizedException,
   MonoCloudBadRequestException,
   MonoCloudManagementClient,
 } from '../src';
@@ -294,6 +295,48 @@ describe('MonoCloud Identity SDK Tests', () => {
       expect(err.response!.traceId).toBe(
         '00-b2ceddefca0cf958ed678f144872e3c7-d0b2da5c8fe32598-01'
       );
+    }
+  });
+
+  test('Unauthorized error should keep its error code', async () => {
+    nockInst.post('/api/users').reply(
+      401,
+      {
+        type: 'https://httpstatuses.io/401',
+        title: 'Unauthorized',
+        status: 401,
+        detail: 'Unauthorized Detail',
+        error_code: 'credentials_required',
+      },
+      { 'Content-Type': 'application/problem+json' }
+    );
+
+    try {
+      await client.users.createUser({});
+      throw new Error('Invalid');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(MonoCloudUnauthorizedException);
+      const err = error as MonoCloudUnauthorizedException;
+      expect(err.message).toContain('Unauthorized');
+      expect(err.errorCode).toBe('credentials_required');
+      expect(err.response!.status).toBe(401);
+      expect(err.response!.detail).toBe('Unauthorized Detail');
+    }
+  });
+
+  test('Error without a body or status text should throw the exception of its status', async () => {
+    const emptyClient = MonoCloudManagementClient.init(undefined, () =>
+      Promise.resolve(new Response(null, { status: 401 }))
+    );
+
+    try {
+      await emptyClient.users.createUser({});
+      throw new Error('Invalid');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(MonoCloudUnauthorizedException);
+      const err = error as MonoCloudUnauthorizedException;
+      expect(err.message).toBe('Unauthorized');
+      expect(err.errorCode).toBeUndefined();
     }
   });
 

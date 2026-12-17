@@ -2,7 +2,7 @@ import { MonoCloudRequestException } from './monocloud-request-exception';
 
 /**
  * The base of the exceptions the api reports a machine-readable error code with. The statuses that carry one are
- * 400, 402, 403, 404, 409 and 503 — the others (401, 422, 429, 500) report what went wrong without a code, so they
+ * 400, 401, 402, 403, 404, 409 and 503 — the others (422, 429, 500) report what went wrong without a code, so they
  * extend {@link MonoCloudRequestException} directly and have no `errorCode` to read.
  * @export
  * @class MonoCloudCodedException
