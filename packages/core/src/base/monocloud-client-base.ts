@@ -8,6 +8,7 @@ import { ValidationExceptionTypes } from '../exceptions/validation-exception-typ
 import { IdentityValidationProblemDetails } from '../models/identity-validation-problem-details';
 import { KeyValidationProblemDetails } from '../models/key-validation-problem-details';
 import { MonoCloudExceptionHandler } from '../exceptions/monocloud-exception-handler';
+import { MonoCloudResourceExhaustedException } from '../exceptions/monocloud-resource-exhausted-exception';
 import { MonoCloudRequest } from '../models/monocloud-request';
 import { Fetcher } from '../models/fetcher';
 import { MonoCloudEvent } from '../models/monocloud-event';
@@ -238,6 +239,33 @@ export abstract class MonoCloudClientBase {
   }
 
   private async HandleErrorResponse(response: Response): Promise<void> {
+    try {
+      await this.throwErrorResponse(response);
+    } catch (error) {
+      if (error instanceof MonoCloudResourceExhaustedException) {
+        error.retryAfter = this.resolveNumberHeader(
+          response.headers,
+          'retry-after'
+        );
+        error.limit = this.resolveNumberHeader(
+          response.headers,
+          'x-ratelimit-limit'
+        );
+        error.remaining = this.resolveNumberHeader(
+          response.headers,
+          'x-ratelimit-remaining'
+        );
+        error.reset = this.resolveNumberHeader(
+          response.headers,
+          'x-ratelimit-reset'
+        );
+      }
+
+      throw error;
+    }
+  }
+
+  private async throwErrorResponse(response: Response): Promise<void> {
     const contentType = response.headers.get('content-type');
     if (contentType?.startsWith('application/problem+json')) {
       const body = await response.json();
@@ -278,6 +306,15 @@ export abstract class MonoCloudClientBase {
     }
 
     return u;
+  }
+
+  private resolveNumberHeader(
+    headers: Headers,
+    name: string
+  ): number | undefined {
+    const value = Number.parseInt(headers.get(name) ?? '', 10);
+
+    return Number.isNaN(value) ? undefined : value;
   }
 
   private resolvePaginationHeader(headers: Headers): PageModel {

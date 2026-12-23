@@ -3,6 +3,7 @@ import nock from 'nock';
 import {
   MonoCloudIdentityValidationException,
   MonoCloudKeyValidationException,
+  MonoCloudResourceExhaustedException,
   MonoCloudServerException,
   MonoCloudServiceUnavailableException,
   MonoCloudUnauthorizedException,
@@ -337,6 +338,62 @@ describe('MonoCloud Identity SDK Tests', () => {
       const err = error as MonoCloudUnauthorizedException;
       expect(err.message).toBe('Unauthorized');
       expect(err.errorCode).toBeUndefined();
+    }
+  });
+
+  test('Resource exhausted error should keep its error code and rate limit', async () => {
+    nockInst.post('/api/users').reply(
+      429,
+      {
+        type: 'https://httpstatuses.io/429',
+        title: 'Too Many Requests',
+        status: 429,
+        detail: 'Too many requests.',
+        error_code: 'rate_limited',
+      },
+      {
+        'Content-Type': 'application/problem+json',
+        'Retry-After': '12',
+        'X-RateLimit-Limit': '30',
+        'X-RateLimit-Remaining': '0',
+        'X-RateLimit-Reset': '1766486400',
+      }
+    );
+
+    try {
+      await client.users.createUser({});
+      throw new Error('Invalid');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(MonoCloudResourceExhaustedException);
+      const err = error as MonoCloudResourceExhaustedException;
+      expect(err.message).toContain('Too Many Requests');
+      expect(err.errorCode).toBe('rate_limited');
+      expect(err.response!.status).toBe(429);
+      expect(err.response!.detail).toBe('Too many requests.');
+      expect(err.retryAfter).toBe(12);
+      expect(err.limit).toBe(30);
+      expect(err.remaining).toBe(0);
+      expect(err.reset).toBe(1766486400);
+    }
+  });
+
+  test('Resource exhausted without problem details should read the headers it was sent', async () => {
+    nockInst
+      .post('/api/users')
+      .reply(429, 'Too many requests.', { 'Retry-After': '12' });
+
+    try {
+      await client.users.createUser({});
+      throw new Error('Invalid');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(MonoCloudResourceExhaustedException);
+      const err = error as MonoCloudResourceExhaustedException;
+      expect(err.message).toBe('Too many requests.');
+      expect(err.errorCode).toBeUndefined();
+      expect(err.retryAfter).toBe(12);
+      expect(err.limit).toBeUndefined();
+      expect(err.remaining).toBeUndefined();
+      expect(err.reset).toBeUndefined();
     }
   });
 
